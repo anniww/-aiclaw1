@@ -1,0 +1,30 @@
+# AI外贸获客软件站点地图
+site: https://aiclawchuhai.shop
+title: AI外贸获客软件 | TikTok矩阵 + WhatsApp采集群发 + 社媒AI矩阵 + AI广告投放
+paths:
+/
+/blog/
+/markets/
+/industries/
+/solutions/
+/blog/seo-geo-ai-waimao-huoke/
+/blog/whatsapp-ai-huoke/
+/blog/tiktok-waimao-juzhen/
+/blog/google-seo-waimao/
+/blog/geo-pages-for-markets/
+/blog/admin-cms-cloudflare-pages/
+/markets/southeast-asia/
+/markets/europe/
+/markets/middle-east/
+/industries/electronics/
+/industries/machinery/
+/industries/beauty/
+/solutions/electronics/southeast-asia/
+/solutions/electronics/europe/
+/solutions/electronics/middle-east/
+/solutions/machinery/southeast-asia/
+/solutions/machinery/europe/
+/solutions/machinery/middle-east/
+/solutions/beauty/southeast-asia/
+/solutions/beauty/europe/
+/solutions/beauty/middle-east/

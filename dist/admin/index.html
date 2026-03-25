@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI外贸获客后台</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    .hidden{display:none}
+    input,textarea,select{width:100%;min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#07101d;color:#fff;padding:10px 14px}
+    textarea{min-height:160px}
+    button{min-height:46px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#3ea0ff,#53d2ff);font-weight:800;color:#07111f;cursor:pointer}
+    button.secondary{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.1)}
+    nav.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 24px}
+    .tab{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.05);cursor:pointer}
+    .tab.active{background:#3ea0ff;color:#07111f;font-weight:800}
+    .msg{margin-top:10px;color:#a5dbff}
+    .editor-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .list-card{display:grid;gap:10px}
+    .split{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+    .mini{font-size:13px;color:#8ea4c6}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .item-list{display:grid;gap:10px;max-height:760px;overflow:auto}
+    .item-button{width:100%;text-align:left;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#fff;cursor:pointer}
+    .item-button strong{display:block;font-size:16px;margin-bottom:4px}
+    .item-button span{font-size:12px;color:#8ea4c6}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    details{border:1px solid rgba(255,255,255,.08);padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.03)}
+    summary{cursor:pointer;font-weight:700}
+    @media (max-width: 980px){.split{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="container" style="padding:32px 0 80px">
+  <div class="card" id="loginBox">
+    <h1>管理员后台</h1>
+    <p class="muted">管理站点设置、文章、行业页、地区页。保存后会写入 GitHub 仓库，Cloudflare Pages 自动重建并生成静态页面、组合页、sitemap、search-index。</p>
+    <div class="two-col">
+      <input id="username" placeholder="管理员账号">
+      <input id="password" type="password" placeholder="管理员密码">
+    </div>
+    <div style="margin-top:16px"><button id="loginBtn">登录</button> <span class="msg" id="loginMsg"></span></div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap">
+        <div>
+          <h1>AI外贸获客后台</h1>
+          <p class="muted">现在已经升级成完整的 Git 驱动 CMS：文章 + 行业页 + 地区页都可管理，并自动批量生成行业 × 地区组合静态页。</p>
+        </div>
+        <div class="toolbar">
+          <a href="/" style="color:#fff">查看网站</a>
+          <a href="/blog/" style="color:#fff">SEO文章</a>
+          <a href="/solutions/" style="color:#fff">组合页</a>
+          <button id="logoutBtn" class="secondary">退出</button>
+        </div>
+      </div>
+      <nav class="tabs">
+        <div class="tab active" data-tab="site">站点设置</div>
+        <div class="tab" data-tab="posts">文章管理</div>
+        <div class="tab" data-tab="industries">行业页</div>
+        <div class="tab" data-tab="markets">地区页</div>
+        <div class="tab" data-tab="bulk">批量生成</div>
+        <div class="tab" data-tab="leads">CRM线索</div>
+        <div class="tab" data-tab="deploy">生成逻辑</div>
+      </nav>
+    </div>
+
+    <section data-panel="site" style="margin-top:20px">
+      <div class="card">
+        <h2>站点设置</h2>
+        <div class="two-col">
+          <input id="site-name" placeholder="站点名称">
+          <input id="site-domain" placeholder="域名，例如 https://aiclawchuhai.shop">
+          <input id="site-title" placeholder="首页Title">
+          <input id="site-email" placeholder="邮箱">
+          <input id="site-telegram" placeholder="Telegram链接">
+          <input id="site-whatsapp" placeholder="WhatsApp链接">
+          <input id="site-wechat" placeholder="微信">
+          <input id="site-hero-title" placeholder="首页主标题">
+          <input id="site-hero-subtitle" placeholder="首页副标题">
+          <input id="site-cta-primary" placeholder="主按钮文案">
+          <input id="site-cta-secondary" placeholder="次按钮文案">
+          <input id="site-company-name" placeholder="公司名 / 品牌名">
+        </div>
+        <textarea id="site-description" placeholder="站点描述" style="margin-top:14px"></textarea>
+        <textarea id="site-hero-description" placeholder="首页主描述" style="margin-top:14px"></textarea>
+        <textarea id="site-keywords" placeholder="关键词，英文逗号分隔" style="margin-top:14px;min-height:90px"></textarea>
+        <textarea id="site-footer-blurb" placeholder="页脚介绍" style="margin-top:14px;min-height:110px"></textarea>
+        <div style="margin-top:16px"><button id="saveSiteBtn">保存站点设置</button><span class="msg" id="siteMsg"></span></div>
+      </div>
+    </section>
+
+    <section data-panel="posts" class="hidden" style="margin-top:20px">
+      <div class="split">
+        <div class="card">
+          <h2>文章管理</h2>
+          <p class="muted">保存为 <code>cms/posts/slug.json</code>，构建后生成 <code>/blog/slug/</code>。</p>
+          <div class="two-col">
+            <input id="post-slug" placeholder="slug，例如 whatsapp-ai-huoke">
+            <input id="post-date" placeholder="发布日期 YYYY-MM-DD">
+            <input id="post-title" placeholder="文章标题">
+            <input id="post-seo-title" placeholder="SEO标题（可选）">
+            <input id="post-tags" placeholder="标签，英文逗号分隔">
+            <select id="post-format"><option value="html">HTML</option><option value="markdown">Markdown</option></select>
+            <select id="post-status"><option value="published">published</option><option value="draft">draft</option></select>
+            <input id="post-category" placeholder="分类，例如 SEO / WhatsApp / TikTok">
+            <input id="post-author" placeholder="作者">
+            <input id="post-related" placeholder="相关文章 slug，逗号分隔">
+          </div>
+          <textarea id="post-description" placeholder="文章摘要" style="margin-top:14px;min-height:90px"></textarea>
+          <textarea id="post-faq" placeholder='FAQ JSON，例如 [{"question":"...","answer":"..."}]' style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="post-body" placeholder="HTML 或 Markdown 正文" style="margin-top:14px;min-height:360px"></textarea>
+          <div class="editor-actions">
+            <button id="savePostBtn">保存文章</button>
+            <button id="newPostBtn" class="secondary">新建空白</button>
+            <button id="fillTemplateBtn" class="secondary">填充模板</button>
+            <button id="deletePostBtn" class="secondary">删除当前文章</button>
+            <button id="previewPostBtn" class="secondary">预览最终链接</button>
+          </div>
+          <div class="msg" id="postMsg"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>文章列表</h3>
+            <button id="reloadPostsBtn" class="secondary">刷新</button>
+          </div>
+          <div class="item-list" id="postsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-panel="industries" class="hidden" style="margin-top:20px">
+      <div class="split">
+        <div class="card">
+          <h2>行业页管理</h2>
+          <p class="muted">保存为 <code>cms/industries/slug.json</code>，生成 <code>/industries/slug/</code> 以及相关组合页。</p>
+          <div class="two-col">
+            <input id="industry-slug" placeholder="slug，例如 machinery">
+            <input id="industry-order" placeholder="排序数字">
+            <input id="industry-title" placeholder="行业页标题">
+            <input id="industry-seo-title" placeholder="SEO标题">
+            <input id="industry-keywords" placeholder="关键词，逗号分隔">
+            <input id="industry-related-posts" placeholder="相关文章 slug，逗号分隔">
+            <input id="industry-enabled-markets" placeholder="绑定地区 slug，留空=全部">
+          </div>
+          <textarea id="industry-summary" placeholder="摘要 / 首屏描述" style="margin-top:14px;min-height:90px"></textarea>
+          <textarea id="industry-description" placeholder="SEO描述" style="margin-top:14px;min-height:90px"></textarea>
+          <textarea id="industry-pains" placeholder="痛点，一行一个" style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="industry-solutions" placeholder="解决方案，一行一个" style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="industry-faq" placeholder='FAQ JSON，例如 [{"question":"...","answer":"..."}]' style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="industry-body" placeholder="可选扩展正文，支持 HTML 或 Markdown" style="margin-top:14px;min-height:200px"></textarea>
+          <div class="editor-actions">
+            <button id="saveIndustryBtn">保存行业页</button>
+            <button id="newIndustryBtn" class="secondary">新建空白</button>
+            <button id="fillIndustryBtn" class="secondary">填充模板</button>
+            <button id="deleteIndustryBtn" class="secondary">删除当前行业页</button>
+            <button id="previewIndustryBtn" class="secondary">预览最终链接</button>
+          </div>
+          <div class="msg" id="industryMsg"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>行业页列表</h3>
+            <button id="reloadIndustriesBtn" class="secondary">刷新</button>
+          </div>
+          <div class="item-list" id="industriesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-panel="markets" class="hidden" style="margin-top:20px">
+      <div class="split">
+        <div class="card">
+          <h2>地区页管理</h2>
+          <p class="muted">保存为 <code>cms/markets/slug.json</code>，生成 <code>/markets/slug/</code> 以及相关组合页。</p>
+          <div class="two-col">
+            <input id="market-slug" placeholder="slug，例如 middle-east">
+            <input id="market-order" placeholder="排序数字">
+            <input id="market-title" placeholder="地区页标题">
+            <input id="market-seo-title" placeholder="SEO标题">
+            <input id="market-keywords" placeholder="关键词，逗号分隔">
+            <input id="market-related-posts" placeholder="相关文章 slug，逗号分隔">
+            <input id="market-enabled-industries" placeholder="绑定行业 slug，留空=全部">
+          </div>
+          <textarea id="market-summary" placeholder="摘要 / 首屏描述" style="margin-top:14px;min-height:90px"></textarea>
+          <textarea id="market-description" placeholder="SEO描述" style="margin-top:14px;min-height:90px"></textarea>
+          <textarea id="market-pains" placeholder="痛点，一行一个" style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="market-solutions" placeholder="解决方案，一行一个" style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="market-faq" placeholder='FAQ JSON，例如 [{"question":"...","answer":"..."}]' style="margin-top:14px;min-height:120px"></textarea>
+          <textarea id="market-body" placeholder="可选扩展正文，支持 HTML 或 Markdown" style="margin-top:14px;min-height:200px"></textarea>
+          <div class="editor-actions">
+            <button id="saveMarketBtn">保存地区页</button>
+            <button id="newMarketBtn" class="secondary">新建空白</button>
+            <button id="fillMarketBtn" class="secondary">填充模板</button>
+            <button id="deleteMarketBtn" class="secondary">删除当前地区页</button>
+            <button id="previewMarketBtn" class="secondary">预览最终链接</button>
+          </div>
+          <div class="msg" id="marketMsg"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3>地区页列表</h3>
+            <button id="reloadMarketsBtn" class="secondary">刷新</button>
+          </div>
+          <div class="item-list" id="marketsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-panel="bulk" class="hidden" style="margin-top:20px">
+      <div class="split">
+        <div class="card">
+          <h2>批量生成器</h2>
+          <p class="muted">一行一个，格式：<span class="mono">slug | 标题 | 摘要</span>。保存后会自动触发静态页构建；行业和地区存在交叉绑定时，会继续自动生成组合页。</p>
+          <details open>
+            <summary>批量生成行业页</summary>
+            <textarea id="bulkIndustriesInput" placeholder="machinery | 机械行业 AI出海获客 | 适合产品词SEO、WhatsApp承接与海关数据筛选&#10;beauty | 美妆行业 AI出海获客 | 适合 TikTok 矩阵、达人素材和广告再营销" style="margin-top:14px;min-height:220px"></textarea>
+            <div class="editor-actions"><button id="bulkIndustriesBtn">批量保存行业页</button></div>
+            <div class="msg" id="bulkIndustriesMsg"></div>
+          </details>
+          <details style="margin-top:16px" open>
+            <summary>批量生成地区页</summary>
+            <textarea id="bulkMarketsInput" placeholder="middle-east | 中东市场 AI外贸获客 | 强调 WhatsApp 私域承接、阿拉伯语内容与社媒矩阵&#10;southeast-asia | 东南亚市场 AI外贸获客 | 适合短视频矩阵、WhatsApp 转化和 RPA 自动化" style="margin-top:14px;min-height:220px"></textarea>
+            <div class="editor-actions"><button id="bulkMarketsBtn">批量保存地区页</button></div>
+            <div class="msg" id="bulkMarketsMsg"></div>
+          </details>
+        </div>
+        <div class="card">
+          <h3>组合页生成规则</h3>
+          <ul class="check-list">
+            <li>每个行业页默认和全部地区页组合</li>
+            <li>每个地区页默认和全部行业页组合</li>
+            <li>如果行业页填写了“绑定地区 slug”，只生成指定地区</li>
+            <li>如果地区页填写了“绑定行业 slug”，只生成指定行业</li>
+            <li>构建后会自动写入 sitemap、llms.txt、search-index</li>
+          </ul>
+          <h3 style="margin-top:18px">建议批量顺序</h3>
+          <ol class="check-list">
+            <li>先批量录入行业页</li>
+            <li>再批量录入地区页</li>
+            <li>最后补对应文章，形成首页 → 目录页 → 详情页 → 组合页 → 文章页 的内链</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section data-panel="leads" class="hidden" style="margin-top:20px">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2>CRM线索</h2><button id="loadLeadsBtn" class="secondary">刷新线索</button></div>
+        <div class="msg" id="leadsMsg"></div>
+        <div id="leadsTableWrap" style="overflow:auto;margin-top:16px"></div>
+      </div>
+    </section>
+
+    <section data-panel="deploy" class="hidden" style="margin-top:20px">
+      <div class="card">
+        <h2>自动生成逻辑</h2>
+        <ul class="check-list">
+          <li>后台保存内容 -> Cloudflare Function 调 GitHub API 提交 JSON</li>
+          <li>GitHub 仓库更新 -> Cloudflare Pages 自动触发构建</li>
+          <li>构建脚本自动生成：博客页、行业页、地区页、行业×地区组合页</li>
+          <li>同时更新：<code>sitemap.xml</code>、<code>rss.xml</code>、<code>llms.txt</code>、<code>search-index.json</code></li>
+        </ul>
+        <p class="muted">如果你后面要继续做“行业 + 地区 + 语言”三维生成，也可以在这个架构上继续扩展。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const state = { posts: [], industries: [], markets: [], site: null };
+
+const qs = (s) => document.querySelector(s);
+const qsa = (s) => Array.from(document.querySelectorAll(s));
+
+async function api(url, init = {}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', ...init });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+function setMsg(id, text) { qs(id).textContent = text || ''; }
+function parseLines(v) { return String(v || '').split(/\n+/).map(s => s.trim()).filter(Boolean); }
+function toFaqText(v) { return JSON.stringify(Array.isArray(v) ? v : [], null, 2); }
+function safeJson(text) { try { return JSON.parse(text || '[]'); } catch { return []; } }
+function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function switchTab(name) {
+  qsa('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
+  qsa('[data-panel]').forEach(panel => panel.classList.toggle('hidden', panel.dataset.panel !== name));
+}
+
+async function checkAuth() {
+  const data = await api('/api/auth/status');
+  if (data.authenticated) {
+    qs('#loginBox').classList.add('hidden');
+    qs('#app').classList.remove('hidden');
+    await loadAll();
+  }
+}
+
+async function login() {
+  setMsg('#loginMsg', '');
+  try {
+    await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: qs('#username').value, password: qs('#password').value }) });
+    qs('#loginBox').classList.add('hidden');
+    qs('#app').classList.remove('hidden');
+    await loadAll();
+  } catch (error) {
+    setMsg('#loginMsg', error.message || '登录失败');
+  }
+}
+
+async function logout() {
+  await api('/api/auth/logout', { method: 'POST' });
+  location.reload();
+}
+
+async function loadSite() {
+  const data = await api('/api/content/list?type=site');
+  state.site = data.content || {};
+  const site = state.site;
+  qs('#site-name').value = site.name || '';
+  qs('#site-domain').value = site.domain || '';
+  qs('#site-title').value = site.title || '';
+  qs('#site-email').value = site.email || '';
+  qs('#site-telegram').value = site.telegram || '';
+  qs('#site-whatsapp').value = site.whatsapp || '';
+  qs('#site-wechat').value = site.wechat || '';
+  qs('#site-hero-title').value = site.heroTitle || '';
+  qs('#site-hero-subtitle').value = site.heroSubtitle || '';
+  qs('#site-cta-primary').value = site.ctaPrimary || '';
+  qs('#site-cta-secondary').value = site.ctaSecondary || '';
+  qs('#site-company-name').value = site.companyName || '';
+  qs('#site-description').value = site.description || '';
+  qs('#site-hero-description').value = site.heroDescription || '';
+  qs('#site-keywords').value = Array.isArray(site.keywords) ? site.keywords.join(', ') : (site.keywords || '');
+  qs('#site-footer-blurb').value = site.footerBlurb || '';
+}
+
+async function saveSite() {
+  setMsg('#siteMsg', '保存中...');
+  try {
+    await api('/api/content/save', { method: 'POST', body: JSON.stringify({ type: 'site', content: {
+      ...state.site,
+      name: qs('#site-name').value,
+      domain: qs('#site-domain').value,
+      title: qs('#site-title').value,
+      email: qs('#site-email').value,
+      telegram: qs('#site-telegram').value,
+      whatsapp: qs('#site-whatsapp').value,
+      wechat: qs('#site-wechat').value,
+      heroTitle: qs('#site-hero-title').value,
+      heroSubtitle: qs('#site-hero-subtitle').value,
+      ctaPrimary: qs('#site-cta-primary').value,
+      ctaSecondary: qs('#site-cta-secondary').value,
+      companyName: qs('#site-company-name').value,
+      description: qs('#site-description').value,
+      heroDescription: qs('#site-hero-description').value,
+      keywords: qs('#site-keywords').value.split(',').map(s => s.trim()).filter(Boolean),
+      footerBlurb: qs('#site-footer-blurb').value
+    } }) });
+    setMsg('#siteMsg', '站点设置已提交，等待 Cloudflare Pages 重建。');
+  } catch (error) {
+    setMsg('#siteMsg', error.message || '保存失败');
+  }
+}
+
+function renderList(container, items, onClick, emptyText = '暂无内容') {
+  const el = qs(container);
+  if (!items.length) { el.innerHTML = `<p class="muted">${emptyText}</p>`; return; }
+  el.innerHTML = items.map(item => `<button class="item-button" data-slug="${esc(item.slug)}"><strong>${esc(item.content?.title || item.slug)}</strong><span>${esc(item.slug)}</span></button>`).join('');
+  el.querySelectorAll('.item-button').forEach(btn => btn.addEventListener('click', () => {
+    const row = items.find(item => item.slug === btn.dataset.slug);
+    if (row) onClick(row.content || row);
+  }));
+}
+
+async function loadPosts() {
+  const data = await api('/api/content/list?type=posts');
+  state.posts = data.items || [];
+  renderList('#postsList', state.posts, fillPostForm, '暂无文章');
+}
+
+function fillPostForm(row = {}) {
+  qs('#post-slug').value = row.slug || '';
+  qs('#post-date').value = row.pubDate || '';
+  qs('#post-title').value = row.title || '';
+  qs('#post-seo-title').value = row.seoTitle || '';
+  qs('#post-tags').value = Array.isArray(row.tags) ? row.tags.join(', ') : '';
+  qs('#post-format').value = row.format || 'html';
+  qs('#post-status').value = row.status || 'published';
+  qs('#post-category').value = row.category || '';
+  qs('#post-author').value = row.author || '';
+  qs('#post-related').value = Array.isArray(row.relatedSlugs) ? row.relatedSlugs.join(', ') : '';
+  qs('#post-description').value = row.description || '';
+  qs('#post-faq').value = toFaqText(row.faq);
+  qs('#post-body').value = row.body || '';
+}
+
+function newPost() { fillPostForm({ format: 'html', status: 'published' }); setMsg('#postMsg', ''); }
+function fillPostTemplate() {
+  fillPostForm({
+    slug: 'new-post-slug',
+    pubDate: new Date().toISOString().slice(0,10),
+    title: 'AI外贸获客软件如何做长期SEO/GEO收录',
+    seoTitle: 'AI外贸获客软件如何做长期SEO/GEO收录',
+    tags: ['SEO','GEO','AI外贸获客软件'],
+    format: 'html',
+    status: 'published',
+    category: 'SEO',
+    author: 'AI外贸出海团队',
+    description: '解释为什么首页、文章页、行业页、地区页要一起做，才能真正拿到长期搜索流量。',
+    faq: [{question:'为什么不能只做单页？',answer:'因为单页很难覆盖行业词、地区词和问题词。'}],
+    body: '<h2>为什么要做内容矩阵</h2><p>因为你卖的是 AI外贸获客软件，不是只做一个漂亮页面。</p>'
+  });
+}
+
+async function savePost() {
+  setMsg('#postMsg', '保存中...');
+  try {
+    await api('/api/content/save', { method: 'POST', body: JSON.stringify({
+      type: 'post',
+      slug: qs('#post-slug').value.trim(),
+      pubDate: qs('#post-date').value.trim(),
+      title: qs('#post-title').value,
+      seoTitle: qs('#post-seo-title').value,
+      tags: qs('#post-tags').value,
+      format: qs('#post-format').value,
+      status: qs('#post-status').value,
+      category: qs('#post-category').value,
+      author: qs('#post-author').value,
+      relatedSlugs: qs('#post-related').value,
+      description: qs('#post-description').value,
+      faq: safeJson(qs('#post-faq').value),
+      body: qs('#post-body').value
+    }) });
+    setMsg('#postMsg', '文章已提交，等待重建。');
+    await loadPosts();
+  } catch (error) {
+    setMsg('#postMsg', error.message || '保存失败');
+  }
+}
+
+async function deletePost() {
+  const slug = qs('#post-slug').value.trim();
+  if (!slug || !confirm(`确认删除文章 ${slug} ?`)) return;
+  try {
+    await api('/api/content/delete', { method: 'POST', body: JSON.stringify({ type: 'post', slug }) });
+    newPost();
+    await loadPosts();
+    setMsg('#postMsg', '文章已删除。');
+  } catch (error) { setMsg('#postMsg', error.message || '删除失败'); }
+}
+
+function previewPost() { const slug = qs('#post-slug').value.trim(); if (slug) window.open(`/blog/${slug}/`, '_blank'); }
+
+async function loadIndustries() {
+  const data = await api('/api/content/list?type=industries');
+  state.industries = data.items || [];
+  renderList('#industriesList', state.industries, fillIndustryForm, '暂无行业页');
+}
+
+function fillIndustryForm(row = {}) {
+  qs('#industry-slug').value = row.slug || '';
+  qs('#industry-order').value = row.order || '';
+  qs('#industry-title').value = row.title || '';
+  qs('#industry-seo-title').value = row.seoTitle || '';
+  qs('#industry-keywords').value = Array.isArray(row.keywords) ? row.keywords.join(', ') : '';
+  qs('#industry-related-posts').value = Array.isArray(row.relatedPostSlugs) ? row.relatedPostSlugs.join(', ') : '';
+  qs('#industry-enabled-markets').value = Array.isArray(row.enabledMarkets) ? row.enabledMarkets.join(', ') : '';
+  qs('#industry-summary').value = row.summary || '';
+  qs('#industry-description').value = row.description || '';
+  qs('#industry-pains').value = Array.isArray(row.painPoints) ? row.painPoints.join('\n') : '';
+  qs('#industry-solutions').value = Array.isArray(row.solutions) ? row.solutions.join('\n') : '';
+  qs('#industry-faq').value = toFaqText(row.faq);
+  qs('#industry-body').value = row.body || '';
+}
+
+function newIndustry() { fillIndustryForm({}); setMsg('#industryMsg', ''); }
+function fillIndustryTemplate() {
+  fillIndustryForm({
+    slug: 'machinery',
+    title: '机械行业 AI出海获客',
+    seoTitle: '机械行业 AI出海获客方案',
+    summary: '适合产品词SEO、WhatsApp私域承接、海关数据与LinkedIn线索筛选。',
+    description: '围绕机械行业做内容、搜索排名和私域转化的 AI外贸获客方案。',
+    keywords: ['机械行业','AI外贸获客软件','WhatsApp获客'],
+    painPoints: ['决策周期长','技术参数内容复杂','线索真假难辨'],
+    solutions: ['产品词SEO文章','WhatsApp AI客服','广告与内容协同'],
+    faq: [{question:'机械行业适合先做什么？',answer:'先做产品词与行业词内容，再做WhatsApp承接。'}],
+    relatedPostSlugs: ['seo-geo-ai-waimao-huoke']
+  });
+}
+
+async function saveIndustry() {
+  setMsg('#industryMsg', '保存中...');
+  try {
+    await api('/api/content/save', { method: 'POST', body: JSON.stringify({
+      type: 'industry',
+      slug: qs('#industry-slug').value.trim(),
+      order: qs('#industry-order').value.trim(),
+      title: qs('#industry-title').value,
+      seoTitle: qs('#industry-seo-title').value,
+      keywords: qs('#industry-keywords').value,
+      relatedPostSlugs: qs('#industry-related-posts').value,
+      enabledMarkets: qs('#industry-enabled-markets').value,
+      summary: qs('#industry-summary').value,
+      description: qs('#industry-description').value,
+      painPoints: parseLines(qs('#industry-pains').value),
+      solutions: parseLines(qs('#industry-solutions').value),
+      faq: safeJson(qs('#industry-faq').value),
+      body: qs('#industry-body').value
+    }) });
+    setMsg('#industryMsg', '行业页已提交，等待重建。');
+    await loadIndustries();
+  } catch (error) { setMsg('#industryMsg', error.message || '保存失败'); }
+}
+
+async function deleteIndustry() {
+  const slug = qs('#industry-slug').value.trim();
+  if (!slug || !confirm(`确认删除行业页 ${slug} ?`)) return;
+  try {
+    await api('/api/content/delete', { method: 'POST', body: JSON.stringify({ type: 'industry', slug }) });
+    newIndustry();
+    await loadIndustries();
+    setMsg('#industryMsg', '行业页已删除。');
+  } catch (error) { setMsg('#industryMsg', error.message || '删除失败'); }
+}
+
+function previewIndustry() { const slug = qs('#industry-slug').value.trim(); if (slug) window.open(`/industries/${slug}/`, '_blank'); }
+
+async function loadMarkets() {
+  const data = await api('/api/content/list?type=markets');
+  state.markets = data.items || [];
+  renderList('#marketsList', state.markets, fillMarketForm, '暂无地区页');
+}
+
+function fillMarketForm(row = {}) {
+  qs('#market-slug').value = row.slug || '';
+  qs('#market-order').value = row.order || '';
+  qs('#market-title').value = row.title || '';
+  qs('#market-seo-title').value = row.seoTitle || '';
+  qs('#market-keywords').value = Array.isArray(row.keywords) ? row.keywords.join(', ') : '';
+  qs('#market-related-posts').value = Array.isArray(row.relatedPostSlugs) ? row.relatedPostSlugs.join(', ') : '';
+  qs('#market-enabled-industries').value = Array.isArray(row.enabledIndustries) ? row.enabledIndustries.join(', ') : '';
+  qs('#market-summary').value = row.summary || '';
+  qs('#market-description').value = row.description || '';
+  qs('#market-pains').value = Array.isArray(row.painPoints) ? row.painPoints.join('\n') : '';
+  qs('#market-solutions').value = Array.isArray(row.solutions) ? row.solutions.join('\n') : '';
+  qs('#market-faq').value = toFaqText(row.faq);
+  qs('#market-body').value = row.body || '';
+}
+
+function newMarket() { fillMarketForm({}); setMsg('#marketMsg', ''); }
+function fillMarketTemplate() {
+  fillMarketForm({
+    slug: 'middle-east',
+    title: '中东市场 AI外贸获客',
+    seoTitle: '中东市场 AI外贸获客方案',
+    summary: '强调 WhatsApp 私域承接、阿拉伯语内容、社媒矩阵和广告协同。',
+    description: '围绕中东市场的内容收录、社媒触达和WhatsApp转化方案。',
+    keywords: ['中东市场','AI外贸获客软件','WhatsApp获客'],
+    painPoints: ['需要双语内容','客户更依赖即时沟通','广告筛选成本高'],
+    solutions: ['WhatsApp承接','社媒矩阵霸屏','广告二筛'],
+    faq: [{question:'中东市场为什么要强化WhatsApp？',answer:'因为很多客户更习惯用WhatsApp直接沟通。'}],
+    relatedPostSlugs: ['whatsapp-ai-huoke']
+  });
+}
+
+async function saveMarket() {
+  setMsg('#marketMsg', '保存中...');
+  try {
+    await api('/api/content/save', { method: 'POST', body: JSON.stringify({
+      type: 'market',
+      slug: qs('#market-slug').value.trim(),
+      order: qs('#market-order').value.trim(),
+      title: qs('#market-title').value,
+      seoTitle: qs('#market-seo-title').value,
+      keywords: qs('#market-keywords').value,
+      relatedPostSlugs: qs('#market-related-posts').value,
+      enabledIndustries: qs('#market-enabled-industries').value,
+      summary: qs('#market-summary').value,
+      description: qs('#market-description').value,
+      painPoints: parseLines(qs('#market-pains').value),
+      solutions: parseLines(qs('#market-solutions').value),
+      faq: safeJson(qs('#market-faq').value),
+      body: qs('#market-body').value
+    }) });
+    setMsg('#marketMsg', '地区页已提交，等待重建。');
+    await loadMarkets();
+  } catch (error) { setMsg('#marketMsg', error.message || '保存失败'); }
+}
+
+async function deleteMarket() {
+  const slug = qs('#market-slug').value.trim();
+  if (!slug || !confirm(`确认删除地区页 ${slug} ?`)) return;
+  try {
+    await api('/api/content/delete', { method: 'POST', body: JSON.stringify({ type: 'market', slug }) });
+    newMarket();
+    await loadMarkets();
+    setMsg('#marketMsg', '地区页已删除。');
+  } catch (error) { setMsg('#marketMsg', error.message || '删除失败'); }
+}
+
+function previewMarket() { const slug = qs('#market-slug').value.trim(); if (slug) window.open(`/markets/${slug}/`, '_blank'); }
+
+async function bulkSave(type, textareaId, msgId) {
+  const lines = parseLines(qs(textareaId).value);
+  if (!lines.length) { setMsg(msgId, '请先输入内容'); return; }
+  setMsg(msgId, '批量保存中...');
+  let ok = 0;
+  for (const line of lines) {
+    const [slug, title, summary] = line.split('|').map(s => s.trim());
+    if (!slug || !title) continue;
+    await api('/api/content/save', { method: 'POST', body: JSON.stringify({
+      type,
+      slug,
+      title,
+      seoTitle: title,
+      summary: summary || `${title}页面`,
+      description: summary || `${title}页面`,
+      keywords: `${title},AI外贸获客软件,WhatsApp获客,TikTok矩阵`,
+      painPoints: ['流量分散','转化链路长','ROI不稳定'],
+      solutions: ['SEO/GEO内容布局','WhatsApp承接','社媒矩阵和AI广告配合'],
+      faq: []
+    }) });
+    ok += 1;
+  }
+  setMsg(msgId, `已提交 ${ok} 条${type === 'industry' ? '行业页' : '地区页'}，等待重建。`);
+  if (type === 'industry') await loadIndustries();
+  if (type === 'market') await loadMarkets();
+}
+
+async function loadLeads() {
+  setMsg('#leadsMsg', '加载中...');
+  try {
+    const data = await api('/api/leads');
+    const items = data.items || [];
+    if (!items.length) {
+      qs('#leadsTableWrap').innerHTML = '<p class="muted">暂无线索</p>';
+    } else {
+      qs('#leadsTableWrap').innerHTML = `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:10px">时间</th><th style="text-align:left;padding:10px">姓名</th><th style="text-align:left;padding:10px">联系方式</th><th style="text-align:left;padding:10px">行业</th><th style="text-align:left;padding:10px">地区</th><th style="text-align:left;padding:10px">来源</th><th style="text-align:left;padding:10px">需求</th></tr></thead><tbody>${items.map(item => `<tr><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.created_at || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.name || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.contact || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.industry || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.market || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.source || '')}</td><td style="padding:10px;border-top:1px solid rgba(255,255,255,.08)">${esc(item.message || '')}</td></tr>`).join('')}</tbody></table>`;
+    }
+    setMsg('#leadsMsg', `共 ${items.length} 条线索`);
+  } catch (error) {
+    setMsg('#leadsMsg', error.message || '加载失败');
+  }
+}
+
+async function loadAll() {
+  await Promise.all([loadSite(), loadPosts(), loadIndustries(), loadMarkets()]);
+}
+
+qsa('.tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+qs('#loginBtn').addEventListener('click', login);
+qs('#logoutBtn').addEventListener('click', logout);
+qs('#saveSiteBtn').addEventListener('click', saveSite);
+qs('#savePostBtn').addEventListener('click', savePost);
+qs('#newPostBtn').addEventListener('click', newPost);
+qs('#fillTemplateBtn').addEventListener('click', fillPostTemplate);
+qs('#deletePostBtn').addEventListener('click', deletePost);
+qs('#previewPostBtn').addEventListener('click', previewPost);
+qs('#reloadPostsBtn').addEventListener('click', loadPosts);
+qs('#saveIndustryBtn').addEventListener('click', saveIndustry);
+qs('#newIndustryBtn').addEventListener('click', newIndustry);
+qs('#fillIndustryBtn').addEventListener('click', fillIndustryTemplate);
+qs('#deleteIndustryBtn').addEventListener('click', deleteIndustry);
+qs('#previewIndustryBtn').addEventListener('click', previewIndustry);
+qs('#reloadIndustriesBtn').addEventListener('click', loadIndustries);
+qs('#saveMarketBtn').addEventListener('click', saveMarket);
+qs('#newMarketBtn').addEventListener('click', newMarket);
+qs('#fillMarketBtn').addEventListener('click', fillMarketTemplate);
+qs('#deleteMarketBtn').addEventListener('click', deleteMarket);
+qs('#previewMarketBtn').addEventListener('click', previewMarket);
+qs('#reloadMarketsBtn').addEventListener('click', loadMarkets);
+qs('#bulkIndustriesBtn').addEventListener('click', () => bulkSave('industry', '#bulkIndustriesInput', '#bulkIndustriesMsg'));
+qs('#bulkMarketsBtn').addEventListener('click', () => bulkSave('market', '#bulkMarketsInput', '#bulkMarketsMsg'));
+qs('#loadLeadsBtn').addEventListener('click', loadLeads);
+checkAuth();
+</script>
+</body>
+</html>

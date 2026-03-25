@@ -1,0 +1,11 @@
+{
+  "slug": "admin-cms-cloudflare-pages",
+  "title": "Cloudflare Pages 做长期官网，后台 CMS 应该怎么设计",
+  "description": "纯静态站不适合任意代码插件上传，但很适合模块化内容后台和 Git 版本化发布。",
+  "pubDate": "2026-03-16",
+  "tags": [
+    "Cloudflare Pages",
+    "CMS"
+  ],
+  "body": "<h2>先说结论</h2><p>如果你要走 GitHub 仓库 -> Cloudflare Pages 的发布路径，最稳的后台方式不是“在线改数据库立刻生效”，而是：后台改内容，后台通过 GitHub API 提交到仓库，Cloudflare Pages 自动重建。</p><h2>插件功能应该怎么处理</h2><p>不建议做任意代码上传插件，因为这会带来安全和兼容性问题。更适合的做法是：预置区块模块、通过后台开关控制模块、通过 JSON / Markdown 管理内容。</p>"
+}
